@@ -1,0 +1,2 @@
+iOS Launcher Server is running on http://localhost:3000
+Forwarding Chat Request to: https://openrouter.ai/api/v1/chat/completions [Model: google/gemini-2.5-flash]
