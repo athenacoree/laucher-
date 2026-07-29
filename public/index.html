@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>iOS Ultimate Launcher</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Leaflet CSS for Maps -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            iosBlue: '#007AFF',
+            iosGreen: '#34C759',
+            iosOrange: '#FF9500',
+            iosRed: '#FF3B30',
+            iosGray: '#8E8E93',
+            iosTeal: '#30B0C7',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex items-center justify-center overflow-hidden font-sans select-none">
+
+  <!-- iPhone Frame Mockup -->
+  <div id="iphone-bezel" class="relative w-[393px] h-[852px] bg-black rounded-[55px] shadow-[0_0_40px_rgba(255,255,255,0.15)] border-[10px] border-neutral-800 flex flex-col overflow-hidden relative transition-all duration-500">
+
+    <!-- Camera/Sensor cutout representing Dynamic Island Hardware -->
+    <div class="absolute top-[12px] left-1/2 -translate-x-1/2 z-50 transition-all duration-300">
+      <div id="dynamic-island" class="w-[110px] h-[30px] bg-black rounded-full flex items-center justify-between px-3 text-[10px] text-white/90 overflow-hidden cursor-pointer hover:shadow-lg transition-all duration-300">
+        <!-- Default State: Pills/Dots -->
+        <div id="di-pill" class="w-2 h-2 rounded-full bg-neutral-800 hidden"></div>
+        <div id="di-content" class="w-full flex items-center justify-center font-semibold text-center text-[11px] truncate select-none">
+          <span class="text-xs text-green-500 mr-1">●</span> Ready
+        </div>
+      </div>
+    </div>
+
+    <!-- Status Bar (iOS Clock, Wifi, Battery) -->
+    <div id="status-bar" class="absolute top-[12px] left-0 right-0 h-[30px] px-6 flex justify-between items-center z-40 text-xs font-semibold select-none">
+      <div id="status-time" class="text-white">12:00</div>
+      <div class="flex items-center space-x-1.5 text-white">
+        <i data-lucide="signal" class="w-3.5 h-3.5"></i>
+        <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+        <div class="flex items-center space-x-0.5">
+          <span id="status-battery-num" class="text-[10px]">100%</span>
+          <div class="relative w-5 h-2.5 border border-white/60 rounded-[3px] flex items-center p-0.5">
+            <div id="status-battery-bar" class="h-full bg-white rounded-[1px]" style="width: 100%;"></div>
+            <div class="absolute -right-[3px] top-[2.5px] w-[2px] h-[3px] bg-white/60 rounded-r-[1px]"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen Content Wrapper -->
+    <div id="screen-container" class="relative w-full h-full flex flex-col overflow-hidden">
+
+      <!-- ================= LOCK SCREEN ================= -->
+      <div id="lock-screen" class="absolute inset-0 z-30 flex flex-col justify-between p-8 bg-cover bg-center transition-transform duration-500 ease-in-out">
+        <div class="flex flex-col items-center mt-12 text-center select-none">
+          <i data-lucide="lock" id="lock-icon" class="w-6 h-6 mb-2 text-white/80 animate-pulse"></i>
+          <div id="lock-time" class="text-7xl font-extralight tracking-tight text-white drop-shadow-md">12:00</div>
+          <div id="lock-date" class="text-lg font-normal text-white/80 mt-1 drop-shadow-md">Monday, June 15</div>
+        </div>
+
+        <!-- Lock Screen Notifications / Widget Panel Mock -->
+        <div id="lock-notifications" class="flex flex-col space-y-2 max-h-[250px] overflow-hidden px-2 py-4">
+          <div class="bg-white/10 backdrop-blur-md p-3 rounded-2xl flex items-center space-x-3 border border-white/10 animate-bounce">
+            <div class="p-1.5 bg-blue-500 rounded-lg text-white">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </div>
+            <div class="flex-1 text-left">
+              <div class="flex justify-between items-center">
+                <span class="text-xs font-semibold">AI Assistant</span>
+                <span class="text-[10px] text-white/60">Now</span>
+              </div>
+              <p class="text-xs text-white/80 mt-0.5">Welcome! Tap and slide up to experience the ultimate launcher.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center pb-8 select-none">
+          <!-- Quick Action Buttons -->
+          <div class="flex justify-between w-full px-4 mb-8">
+            <button id="lock-flashlight" class="w-12 h-12 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white border border-white/10 active:scale-95 transition">
+              <i data-lucide="flashlight" class="w-5 h-5"></i>
+            </button>
+            <button id="lock-camera" class="w-12 h-12 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white border border-white/10 active:scale-95 transition">
+              <i data-lucide="camera" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <!-- Home Indicator slide indicator -->
+          <div id="swipe-indicator" class="flex flex-col items-center">
+            <p class="text-xs font-semibold text-white/70 tracking-widest uppercase animate-pulse mb-2">Swipe up to open</p>
+            <div class="w-36 h-[5px] bg-white rounded-full animate-bounce"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= HOME SCREEN ================= -->
+      <div id="home-screen" class="absolute inset-0 z-20 flex flex-col justify-between pb-6 pt-16 px-4 bg-cover bg-center transition-all duration-300">
+
+        <!-- App Grid & Widget Layout Area -->
+        <div class="flex-1 flex flex-col overflow-y-auto no-scrollbar pt-2">
+
+          <!-- Large Dynamic AI Widget Container -->
+          <div class="grid grid-cols-2 gap-3 mb-5 select-none">
+            <!-- Left Panel: Beautiful Interactive Weather/Time widget -->
+            <div class="bg-white/10 backdrop-blur-md border border-white/10 p-3.5 rounded-3xl flex flex-col justify-between text-left h-[100px] shadow-sm">
+              <div class="flex justify-between items-start">
+                <span class="text-[11px] font-bold tracking-wider text-blue-300 uppercase">AISTUDIO</span>
+                <i data-lucide="sun" class="w-4 h-4 text-yellow-400 animate-spin-slow"></i>
+              </div>
+              <div>
+                <h3 id="widget-temp" class="text-2xl font-semibold mt-1">24°C</h3>
+                <p id="widget-status" class="text-[10px] text-white/70">Perfect AI Weather</p>
+              </div>
+            </div>
+
+            <!-- Right Panel: Smart AI Fast-Chat Launcher widget -->
+            <div id="widget-ai-fast" class="bg-gradient-to-br from-indigo-500/30 to-purple-500/30 backdrop-blur-md border border-white/15 p-3 rounded-3xl flex flex-col justify-between text-left h-[100px] cursor-pointer hover:scale-105 active:scale-95 transition shadow-sm">
+              <div class="flex items-center space-x-1.5">
+                <div class="p-1 bg-indigo-500 rounded-lg">
+                  <i data-lucide="cpu" class="w-3 h-3 text-white"></i>
+                </div>
+                <span class="text-[11px] font-bold tracking-wide text-white/90">Ask AI Quick</span>
+              </div>
+              <p class="text-[9px] text-white/60 leading-tight">Instant OpenRouter / Local LLM configuration ready.</p>
+              <div class="text-[10px] font-medium text-indigo-300 flex items-center space-x-1">
+                <span>Start chatting</span> <i data-lucide="arrow-right" class="w-3 h-3"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Customizable Apps Grid (Icons styled beautifully larger, latest iOS 18 layout) -->
+          <div class="grid grid-cols-4 gap-x-3 gap-y-5 px-1 select-none">
+            <!-- App 1: Chat AI -->
+            <div class="app-icon-container flex flex-col items-center group cursor-pointer" data-app="chat">
+              <div class="app-icon w-[64px] h-[64px] rounded-[15px] bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg transform group-hover:scale-105 group-active:scale-95 transition duration-200">
+                <i data-lucide="sparkles" class="w-[34px] h-[34px] text-white"></i>
+              </div>
+              <span class="text-[11px] font-medium mt-1.5 text-white/95 text-center truncate w-full tracking-wide">Chat AI</span>
+            </div>
+
+            <!-- App 2: Maps -->
+            <div class="app-icon-container flex flex-col items-center group cursor-pointer" data-app="maps">
+              <div class="app-icon w-[64px] h-[64px] rounded-[15px] bg-gradient-to-tr from-emerald-400 to-teal-500 flex items-center justify-center shadow-lg transform group-hover:scale-105 group-active:scale-95 transition duration-200">
+                <i data-lucide="map" class="w-[34px] h-[34px] text-white"></i>
+              </div>
+              <span class="text-[11px] font-medium mt-1.5 text-white/95 text-center truncate w-full tracking-wide">Maps</span>
+            </div>
+
+            <!-- App 3: Settings -->
+            <div class="app-icon-container flex flex-col items-center group cursor-pointer" data-app="settings">
+              <div class="app-icon w-[64px] h-[64px] rounded-[15px] bg-gradient-to-tr from-gray-400 to-gray-600 flex items-center justify-center shadow-lg transform group-hover:scale-105 group-active:scale-95 transition duration-200">
+                <i data-lucide="settings" class="w-[34px] h-[34px] text-white"></i>
+              </div>
+              <span class="text-[11px] font-medium mt-1.5 text-white/95 text-center truncate w-full tracking-wide">Settings</span>
+            </div>
+
+            <!-- App 4: Photos -->
+            <div class="app-icon-container flex flex-col items-center group cursor-pointer" data-app="photos">
+              <div class="app-icon w-[64px] h-[64px] rounded-[15px] bg-gradient-to-tr from-pink-500 to-rose-500 flex items-center justify-center shadow-lg transform group-hover:scale-105 group-active:scale-95 transition duration-200">
+                <i data-lucide="image" class="w-[34px] h-[34px] text-white"></i>
+              </div>
+              <span class="text-[11px] font-medium mt-1.5 text-white/95 text-center truncate w-full tracking-wide">Photos</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Home Page Indicator Dots -->
+        <div class="flex justify-center space-x-1.5 mb-2 select-none">
+          <div class="w-1.5 h-1.5 rounded-full bg-white"></div>
+          <div class="w-1.5 h-1.5 rounded-full bg-white/40"></div>
+        </div>
+
+        <!-- ================= HOME BOTTOM DOCK ================= -->
+        <!-- Clicking below or between app icons triggers App Switcher -->
+        <div id="home-dock-trigger" class="relative bg-white/20 backdrop-blur-2xl border border-white/10 rounded-[32px] p-4 mx-2 flex justify-between items-center shadow-lg cursor-pointer">
+
+          <!-- Dock App 1: Chat AI -->
+          <div class="dock-icon flex flex-col items-center group active:scale-90 transition cursor-pointer" data-app="chat">
+            <div class="w-[54px] h-[54px] rounded-[13px] bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center shadow-md">
+              <i data-lucide="sparkles" class="w-[28px] h-[28px] text-white"></i>
+            </div>
+          </div>
+
+          <!-- Dock App 2: Maps -->
+          <div class="dock-icon flex flex-col items-center group active:scale-90 transition cursor-pointer" data-app="maps">
+            <div class="w-[54px] h-[54px] rounded-[13px] bg-gradient-to-tr from-emerald-400 to-teal-500 flex items-center justify-center shadow-md">
+              <i data-lucide="map" class="w-[28px] h-[28px] text-white"></i>
+            </div>
+          </div>
+
+          <!-- Dock App 3: Settings -->
+          <div class="dock-icon flex flex-col items-center group active:scale-90 transition cursor-pointer" data-app="settings">
+            <div class="w-[54px] h-[54px] rounded-[13px] bg-gradient-to-tr from-gray-400 to-gray-600 flex items-center justify-center shadow-md">
+              <i data-lucide="settings" class="w-[28px] h-[28px] text-white"></i>
+            </div>
+          </div>
+
+          <!-- Dock App 4: Photos -->
+          <div class="dock-icon flex flex-col items-center group active:scale-90 transition cursor-pointer" data-app="photos">
+            <div class="w-[54px] h-[54px] rounded-[13px] bg-gradient-to-tr from-pink-500 to-rose-500 flex items-center justify-center shadow-md">
+              <i data-lucide="image" class="w-[28px] h-[28px] text-white"></i>
+            </div>
+          </div>
+
+          <!-- Hidden switcher overlay/hotspot for bottom dock clicks -->
+          <div id="dock-multitask-hotspot" class="absolute inset-0 bg-transparent rounded-[32px] z-10" style="pointer-events: none;"></div>
+        </div>
+
+      </div>
+
+      <!-- ================= CONTROL CENTER PANEL ================= -->
+      <!-- Pull-down from top-right of screen reveals this panel -->
+      <div id="control-center" class="absolute top-[40px] right-[10px] w-[340px] max-h-[650px] bg-neutral-900/90 backdrop-blur-3xl border border-white/10 rounded-[35px] p-5 shadow-2xl z-50 transform translate-x-[400px] transition-transform duration-300 ease-out select-none">
+
+        <div class="flex justify-between items-center mb-5 border-b border-white/5 pb-2">
+          <span class="text-sm font-bold tracking-wider text-white/90">Control Center</span>
+          <button id="close-control-center" class="text-xs text-blue-400 font-semibold active:scale-90">Done</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 mb-5">
+          <!-- Connectivity block -->
+          <div class="bg-white/5 p-3 rounded-2xl flex flex-col space-y-2">
+            <div class="flex space-x-2">
+              <button id="cc-wifi" class="w-10 h-10 rounded-full bg-blue-500 text-white flex items-center justify-center active:scale-95 transition">
+                <i data-lucide="wifi" class="w-4 h-4"></i>
+              </button>
+              <button id="cc-bluetooth" class="w-10 h-10 rounded-full bg-blue-500 text-white flex items-center justify-center active:scale-95 transition">
+                <i data-lucide="bluetooth" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <span class="text-[10px] font-bold text-white/50 px-1">CONNECTIONS</span>
+          </div>
+
+          <!-- Theme quick selector block -->
+          <div class="bg-white/5 p-3 rounded-2xl flex flex-col justify-between">
+            <div class="flex justify-between items-center">
+              <button id="cc-dark-mode" class="w-10 h-10 rounded-full bg-neutral-800 text-yellow-400 flex items-center justify-center active:scale-95 transition">
+                <i data-lucide="moon" class="w-4 h-4"></i>
+              </button>
+              <button id="cc-blue-theme" class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center active:scale-95 transition">
+                <i data-lucide="droplet" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <span class="text-[10px] font-bold text-white/50">QUICK THEME</span>
+          </div>
+        </div>
+
+        <!-- Sliders: Brightness & Volume -->
+        <div class="space-y-4 mb-5">
+          <div class="bg-white/5 p-3 rounded-2xl flex flex-col space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-white/70">Brightness</span>
+              <span id="cc-brightness-val" class="font-bold text-blue-300">100%</span>
+            </div>
+            <input id="cc-brightness-slider" type="range" min="10" max="100" value="100" class="w-full h-1.5 bg-neutral-700 rounded-lg appearance-none cursor-pointer accent-blue-500">
+          </div>
+
+          <div class="bg-white/5 p-3 rounded-2xl flex flex-col space-y-1.5">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-white/70">Volume</span>
+              <span id="cc-volume-val" class="font-bold text-blue-300">80%</span>
+            </div>
+            <input id="cc-volume-slider" type="range" min="0" max="100" value="80" class="w-full h-1.5 bg-neutral-700 rounded-lg appearance-none cursor-pointer accent-blue-500">
+          </div>
+        </div>
+
+        <!-- Wallpaper & Styling Tonalities Color Quick Wheels -->
+        <div class="bg-white/5 p-4 rounded-2xl flex flex-col space-y-3">
+          <span class="text-[10px] font-bold text-white/50 tracking-wider">SELECT OVERALL TONALITY COLOR</span>
+          <div class="flex justify-between items-center">
+            <!-- Bright White Theme -->
+            <button class="cc-tonality-btn w-8 h-8 rounded-full bg-white border border-neutral-300 shadow active:scale-95 transition" data-color="white" title="Bright White"></button>
+            <!-- Soft Light Blue -->
+            <button class="cc-tonality-btn w-8 h-8 rounded-full bg-blue-200 border border-blue-400 active:scale-95 transition" data-color="lightblue" title="Soft Blue"></button>
+            <!-- Midnight Blue -->
+            <button class="cc-tonality-btn w-8 h-8 rounded-full bg-slate-800 border border-slate-600 active:scale-95 transition" data-color="midnight" title="Midnight"></button>
+            <!-- iOS Signature Grey -->
+            <button class="cc-tonality-btn w-8 h-8 rounded-full bg-neutral-500 border border-neutral-400 active:scale-95 transition" data-color="grey" title="Signature Grey"></button>
+            <!-- Electric Teal -->
+            <button class="cc-tonality-btn w-8 h-8 rounded-full bg-teal-400 border border-teal-200 active:scale-95 transition" data-color="teal" title="Teal"></button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ================= APP SWITCHER (MULTITASKING VIEW) ================= -->
+      <div id="app-switcher" class="absolute inset-0 bg-neutral-950/90 backdrop-blur-2xl z-40 flex flex-col justify-between py-12 px-6 transform translate-y-full transition-transform duration-300 ease-out select-none">
+        <div class="text-center mt-6">
+          <h2 class="text-xl font-bold tracking-tight text-white/95">App Switcher</h2>
+          <p class="text-xs text-white/50 mt-1">Swipe cards up to close app, tap to resume</p>
+        </div>
+
+        <!-- 3D Scrolling app stack -->
+        <div id="switcher-cards-container" class="flex-1 flex items-center space-x-6 overflow-x-auto px-12 py-8 no-scrollbar snap-x snap-mandatory">
+          <!-- Switcher Cards are injected and updated dynamically by script -->
+        </div>
+
+        <div class="flex flex-col items-center">
+          <button id="close-switcher" class="px-6 py-2 bg-white/10 text-white rounded-full text-xs font-semibold hover:bg-white/15 active:scale-95 border border-white/10">
+            Cancel
+          </button>
+        </div>
+      </div>
+
+      <!-- ================= NOTIFICATION BANNER (TOAST) ================= -->
+      <div id="toast-banner" class="absolute top-[52px] left-4 right-4 bg-black/80 backdrop-blur-xl border border-white/10 rounded-2xl p-3 shadow-lg z-50 transform -translate-y-[150px] transition-transform duration-300 ease-out select-none flex items-center space-x-3 cursor-pointer">
+        <div class="p-2 bg-gradient-to-tr from-blue-500 to-indigo-600 rounded-xl text-white">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+        </div>
+        <div class="flex-1 text-left">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-white/90" id="toast-title">System</span>
+            <span class="text-[9px] text-white/50">Now</span>
+          </div>
+          <p class="text-[11px] text-white/80 mt-0.5 leading-snug" id="toast-body">Settings updated successfully.</p>
+        </div>
+      </div>
+
+      <!-- ================= SYSTEM APPS CONTAINER (FULLSCREEN WINDOWS) ================= -->
+      <div id="apps-window-overlay" class="absolute inset-0 z-20 pointer-events-none">
+
+        <!-- ================== APP: CHAT AI ================== -->
+        <div id="app-window-chat" class="app-window absolute inset-0 bg-slate-900 flex flex-col justify-between pb-8 pt-16 z-10 opacity-0 pointer-events-none transform scale-95 transition-all duration-300">
+          <!-- App Header -->
+          <div class="px-4 py-3 bg-slate-900 border-b border-white/5 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+              <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center">
+                <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+              </div>
+              <div class="text-left">
+                <div class="text-xs font-bold text-white leading-tight">Chat AI assistant</div>
+                <div class="text-[10px] text-emerald-400 font-medium">Online</div>
+              </div>
+            </div>
+            <!-- Quick Configuration button inside Chat -->
+            <button class="chat-config-toggle p-1.5 hover:bg-white/5 rounded-full text-slate-400 hover:text-white transition">
+              <i data-lucide="sliders" class="w-4.5 h-4.5"></i>
+            </button>
+          </div>
+
+          <!-- Chat Configuration Modal (Collapsible sliding panel) -->
+          <div id="chat-config-panel" class="hidden px-4 py-3 bg-slate-950 border-b border-white/5 space-y-2.5 text-xs text-left max-h-[300px] overflow-y-auto no-scrollbar">
+            <h4 class="font-bold text-indigo-400 tracking-wide uppercase text-[9px] mb-1">Configuration panel</h4>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[10px] text-white/50 mb-1">Endpoint URL</label>
+                <input id="chat-cfg-url" type="text" value="https://openrouter.ai/api/v1/chat/completions" class="w-full bg-slate-900 border border-white/10 rounded px-2 py-1 text-white text-[11px]">
+              </div>
+              <div>
+                <label class="block text-[10px] text-white/50 mb-1">Model Name</label>
+                <input id="chat-cfg-model" type="text" value="google/gemini-2.5-flash" class="w-full bg-slate-900 border border-white/10 rounded px-2 py-1 text-white text-[11px]">
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[10px] text-white/50 mb-1">API Key (OpenRouter)</label>
+                <input id="chat-cfg-key" type="password" value="" placeholder="Cargando clave de sistema..." class="w-full bg-slate-900 border border-white/10 rounded px-2 py-1 text-white text-[11px]">
+              </div>
+              <div>
+                <label class="block text-[10px] text-white/50 mb-1">Max Tokens</label>
+                <input id="chat-cfg-tokens" type="number" value="1000" class="w-full bg-slate-900 border border-white/10 rounded px-2 py-1 text-white text-[11px]">
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] text-white/50 mb-1">System Prompt</label>
+              <textarea id="chat-cfg-system" rows="2" class="w-full bg-slate-900 border border-white/10 rounded px-2 py-1 text-white text-[11px]">You are an extremely smart and helpful AI assistant embedded inside a highly futuristic iOS 18 simulator launcher app.</textarea>
+            </div>
+          </div>
+
+          <!-- Chat Message Thread -->
+          <div id="chat-messages" class="flex-1 overflow-y-auto px-4 py-3 space-y-4 text-left no-scrollbar">
+            <!-- Mock Initial Message -->
+            <div class="flex items-start space-x-2">
+              <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center text-[10px]">AI</div>
+              <div class="max-w-[80%] bg-slate-800 text-white rounded-2xl px-3.5 py-2 text-xs leading-relaxed">
+                Hola! Soy tu asistente de Inteligencia Artificial. Estoy configurado para usar tanto OpenRouter como un servidor de modelo local de lenguaje (Ollama o LM Studio). ¿En qué te puedo ayudar hoy?
+              </div>
+            </div>
+          </div>
+
+          <!-- Chat Quick Media/Suggestion Carousel -->
+          <div class="px-3 py-1.5 border-t border-white/5 bg-slate-900/60 flex items-center space-x-2 overflow-x-auto no-scrollbar select-none">
+            <button class="chat-quick-suggest px-3 py-1 bg-white/5 border border-white/10 hover:bg-white/10 rounded-full text-[10px] whitespace-nowrap active:scale-95 transition" data-prompt="Enséñame fotos bonitas de París">📷 París</button>
+            <button class="chat-quick-suggest px-3 py-1 bg-white/5 border border-white/10 hover:bg-white/10 rounded-full text-[10px] whitespace-nowrap active:scale-95 transition" data-prompt="Enséñame un video de la playa">🎥 Playa</button>
+            <button class="chat-quick-suggest px-3 py-1 bg-white/5 border border-white/10 hover:bg-white/10 rounded-full text-[10px] whitespace-nowrap active:scale-95 transition" data-prompt="Enséñame fotos de Nueva York">🗽 Nueva York</button>
+            <button class="chat-quick-suggest px-3 py-1 bg-white/5 border border-white/10 hover:bg-white/10 rounded-full text-[10px] whitespace-nowrap active:scale-95 transition" data-prompt="Enséñame un video espacial">🚀 Espacio</button>
+          </div>
+
+          <!-- Input Bar -->
+          <form id="chat-form" class="px-3 py-2 bg-slate-900 border-t border-white/5 flex items-center space-x-2">
+            <button type="button" id="chat-attach-btn" class="p-2 hover:bg-white/5 rounded-full text-indigo-400 hover:text-white">
+              <i data-lucide="plus" class="w-5 h-5"></i>
+            </button>
+            <input id="chat-input" type="text" placeholder="Send message..." class="flex-1 bg-slate-800 border border-white/5 rounded-full px-4 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+            <button type="submit" class="p-2 bg-indigo-600 hover:bg-indigo-500 rounded-full text-white active:scale-95 transition">
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </button>
+          </form>
+        </div>
+
+
+        <!-- ================== APP: MAPS ================== -->
+        <div id="app-window-maps" class="app-window absolute inset-0 bg-slate-900 flex flex-col justify-between pb-8 pt-16 z-10 opacity-0 pointer-events-none transform scale-95 transition-all duration-300">
+
+          <!-- Map App Header with search -->
+          <div class="px-3 py-2 bg-slate-900/90 backdrop-blur border-b border-white/5 flex items-center space-x-2 z-10">
+            <div class="flex-1 relative flex items-center">
+              <i data-lucide="search" class="absolute left-3 w-4 h-4 text-slate-400"></i>
+              <input id="map-search-input" type="text" placeholder="Search cities (e.g. Paris, Tokyo...)" class="w-full bg-slate-800 border border-white/10 rounded-full pl-9 pr-4 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500">
+            </div>
+            <button id="map-search-btn" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-full text-[11px] font-bold active:scale-95 transition">Search</button>
+          </div>
+
+          <!-- Leaflet Interactive Map Container -->
+          <div id="map-container" class="flex-1 w-full bg-slate-950"></div>
+
+          <!-- Map Footer Shortcuts & Info -->
+          <div class="bg-slate-900 border-t border-white/5 p-2.5 flex justify-between items-center select-none text-[10px]">
+            <div class="flex items-center space-x-1 text-slate-400">
+              <i data-lucide="navigation" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>Accuracy: 5m</span>
+            </div>
+            <div class="flex space-x-1">
+              <button class="map-preset-city px-2.5 py-1 bg-white/5 hover:bg-white/10 rounded border border-white/10 text-white" data-lat="48.8566" data-lng="2.3522">Paris</button>
+              <button class="map-preset-city px-2.5 py-1 bg-white/5 hover:bg-white/10 rounded border border-white/10 text-white" data-lat="35.6762" data-lng="139.6503">Tokyo</button>
+              <button class="map-preset-city px-2.5 py-1 bg-white/5 hover:bg-white/10 rounded border border-white/10 text-white" data-lat="40.7128" data-lng="-74.0060">New York</button>
+            </div>
+          </div>
+        </div>
+
+
+        <!-- ================== APP: SETTINGS ================== -->
+        <div id="app-window-settings" class="app-window absolute inset-0 bg-slate-950 flex flex-col justify-between pb-8 pt-16 z-10 opacity-0 pointer-events-none transform scale-95 transition-all duration-300">
+
+          <!-- Settings App Header -->
+          <div class="px-4 py-3 bg-slate-950 border-b border-white/5 flex items-center justify-between">
+            <span class="text-sm font-bold tracking-tight">Settings</span>
+            <div class="text-[10px] text-white/50" id="settings-count">100+ Controls Active</div>
+          </div>
+
+          <!-- Scrollable iOS 18 Settings Panel -->
+          <div class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar text-left text-xs">
+
+            <!-- User iCloud Card -->
+            <div class="bg-slate-900 rounded-2xl p-3 flex items-center space-x-3 border border-white/5">
+              <div class="w-12 h-12 rounded-full bg-indigo-500 flex items-center justify-center font-bold text-lg">LU</div>
+              <div>
+                <h4 class="font-bold text-white text-sm">Luis Alberto</h4>
+                <p class="text-[10px] text-white/50">Apple Account, iCloud, AI Studio</p>
+              </div>
+            </div>
+
+            <!-- Settings Group 1: General & Custom Styling (1-20) -->
+            <div class="bg-slate-900 rounded-2xl overflow-hidden border border-white/5 divide-y divide-white/5">
+              <div class="p-3 bg-slate-900/60 font-bold text-indigo-400 text-[10px] tracking-wider uppercase">Styling & Wallpaper (1-20)</div>
+              <!-- Settings item -->
+              <div class="p-3 flex justify-between items-center">
+                <span>Enable Dark Wallpaper Theme</span>
+                <input type="checkbox" id="set-dark-wallpaper" checked class="w-4 h-4 rounded text-indigo-600 bg-slate-900 border-white/10 focus:ring-indigo-500">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Wallpaper Style</span>
+                <select id="set-wallpaper-style" class="bg-slate-950 text-white border border-white/10 rounded px-1.5 py-0.5 text-[11px]">
+                  <option value="ios18">iOS 18 Neon</option>
+                  <option value="aurora">Aurora Borealis</option>
+                  <option value="cyber">Cyberpunk Midnight</option>
+                  <option value="minimal">Pure Minimal Blue</option>
+                </select>
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Status Bar Glassmorphism opacity</span>
+                <input type="range" id="set-glass-opacity" min="10" max="100" value="70" class="w-24 accent-indigo-500">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Control Center Brightness (Linked)</span>
+                <input type="range" id="set-brightness-linked" min="10" max="100" value="100" class="w-24 accent-indigo-500">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Launcher Border Radius (px)</span>
+                <input type="number" id="set-border-radius" value="55" class="w-12 bg-slate-950 text-center border border-white/10 rounded">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Launcher Volume (Linked)</span>
+                <input type="range" id="set-volume-linked" min="0" max="100" value="80" class="w-24 accent-indigo-500">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Icon Text Font Size (px)</span>
+                <input type="number" id="set-font-size" value="11" class="w-12 bg-slate-950 text-center border border-white/10 rounded">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Enable Bezel Beep Haptics</span>
+                <input type="checkbox" id="set-bezel-beep" class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Custom Tinting Color Hue</span>
+                <input type="range" id="set-tint-hue" min="0" max="360" value="220" class="w-24">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Enable Dock Bounce on hover</span>
+                <input type="checkbox" id="set-dock-bounce" checked class="w-4 h-4">
+              </div>
+            </div>
+
+            <!-- Settings Group 2: AI Token Configuration & Keys (21-40) -->
+            <div class="bg-slate-900 rounded-2xl overflow-hidden border border-white/5 divide-y divide-white/5">
+              <div class="p-3 bg-slate-900/60 font-bold text-indigo-400 text-[10px] tracking-wider uppercase">AI Token & Endpoint Config (21-40)</div>
+              <div class="p-3 flex justify-between items-center">
+                <span>LLM Temperature</span>
+                <input type="range" id="set-ai-temp" min="0" max="200" value="70" class="w-24">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>LLM Top-P</span>
+                <input type="range" id="set-ai-topp" min="0" max="100" value="90" class="w-24">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Default AI Prompt Role</span>
+                <select id="set-ai-role" class="bg-slate-950 text-[11px] border border-white/10 rounded">
+                  <option value="system">Standard System</option>
+                  <option value="creative">Creative Advisor</option>
+                  <option value="code">Code Debugger</option>
+                </select>
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Frequency Penalty</span>
+                <input type="range" id="set-ai-freq" min="0" max="200" value="0" class="w-24">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Presence Penalty</span>
+                <input type="range" id="set-ai-pres" min="0" max="200" value="0" class="w-24">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Enable Stream Requests</span>
+                <input type="checkbox" id="set-ai-stream" class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>AI Request Timeout (sec)</span>
+                <input type="number" id="set-ai-timeout" value="15" class="w-12 bg-slate-950 border border-white/10 text-center rounded">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Custom System Model Identifier</span>
+                <input type="text" id="set-ai-model-id" value="google/gemini-2.5-flash" class="w-24 bg-slate-950 border border-white/10 rounded px-1 text-[10px]">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>OpenRouter fallback provider</span>
+                <input type="checkbox" id="set-ai-fallback" checked class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Enable JSON Response Mode</span>
+                <input type="checkbox" id="set-ai-json" class="w-4 h-4">
+              </div>
+            </div>
+
+            <!-- Settings Group 3: Maps and Travel Customization (41-60) -->
+            <div class="bg-slate-900 rounded-2xl overflow-hidden border border-white/5 divide-y divide-white/5">
+              <div class="p-3 bg-slate-900/60 font-bold text-indigo-400 text-[10px] tracking-wider uppercase">Maps & Location (41-60)</div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Default map zoom level</span>
+                <input type="number" id="set-map-zoom" value="13" class="w-12 bg-slate-950 border border-white/10 text-center rounded">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Map Theme styling</span>
+                <select id="set-map-tile" class="bg-slate-950 text-[11px] border border-white/10 rounded">
+                  <option value="carto-dark">Carto Dark (Futuristic)</option>
+                  <option value="osm">Standard OpenStreetMap</option>
+                  <option value="carto-light">Carto Light</option>
+                </select>
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Enable pulsing user location waves</span>
+                <input type="checkbox" id="set-map-pulse" checked class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Enable satellite style filters</span>
+                <input type="checkbox" id="set-map-satellite" class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Enable Map scale indicator</span>
+                <input type="checkbox" id="set-map-scale" checked class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Default mock Latitude</span>
+                <input type="text" id="set-map-lat" value="48.8566" class="w-16 bg-slate-950 border border-white/10 rounded text-center">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Default mock Longitude</span>
+                <input type="text" id="set-map-lng" value="2.3522" class="w-16 bg-slate-950 border border-white/10 rounded text-center">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Show Search History log</span>
+                <input type="checkbox" id="set-map-history" checked class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Auto FlyTo transition speed</span>
+                <select id="set-map-speed" class="bg-slate-950 text-[11px] border border-white/10 rounded">
+                  <option value="fast">Instant / fast</option>
+                  <option value="smooth">Smooth / elegant</option>
+                </select>
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Default search city pin color</span>
+                <input type="color" id="set-map-pin-color" value="#007AFF" class="w-8 h-6 bg-transparent border-0 cursor-pointer">
+              </div>
+            </div>
+
+            <!-- Settings Group 4: Device Hardware & Face ID Mocking (61-80) -->
+            <div class="bg-slate-900 rounded-2xl overflow-hidden border border-white/5 divide-y divide-white/5">
+              <div class="p-3 bg-slate-900/60 font-bold text-indigo-400 text-[10px] tracking-wider uppercase">Security & Battery (61-80)</div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Mock Face ID Unlock timer (ms)</span>
+                <input type="number" id="set-sec-faceid-time" value="800" class="w-16 bg-slate-950 border border-white/10 text-center rounded">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Require Swipe to unlock home</span>
+                <input type="checkbox" id="set-sec-swipe" checked class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Battery simulated drain factor</span>
+                <input type="range" id="set-bat-drain" min="0" max="100" value="10" class="w-24">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Enable Low Power Mode thresholds</span>
+                <input type="checkbox" id="set-bat-lpm" checked class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Status bar charging animation style</span>
+                <select id="set-bat-anim" class="bg-slate-950 border border-white/10 rounded text-[11px]">
+                  <option value="pulse">Pulse glowing</option>
+                  <option value="sparkle">Flicker bright</option>
+                </select>
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Enable Face ID lock on wake</span>
+                <input type="checkbox" id="set-sec-lock-wake" checked class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Dynamic Island click expands widgets</span>
+                <input type="checkbox" id="set-di-expand" checked class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Enable mock cellular LTE</span>
+                <input type="checkbox" id="set-net-lte" checked class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Enable mock wifi wave animation</span>
+                <input type="checkbox" id="set-net-wifi-wave" checked class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Enable developer mock logs panel</span>
+                <input type="checkbox" id="set-dev-logs" class="w-4 h-4">
+              </div>
+            </div>
+
+            <!-- Settings Group 5: Photos & Extra Tweaks (81-100+) -->
+            <div class="bg-slate-900 rounded-2xl overflow-hidden border border-white/5 divide-y divide-white/5" id="settings-group-dynamic">
+              <div class="p-3 bg-slate-900/60 font-bold text-indigo-400 text-[10px] tracking-wider uppercase">Photos & Extra Customization (81-100+)</div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Interactive lightbox zoom factor</span>
+                <input type="range" id="set-photo-zoom" min="100" max="300" value="150" class="w-24">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Enable photo slideshow auto-play</span>
+                <input type="checkbox" id="set-photo-autoplay" class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Autoplay timer interval (ms)</span>
+                <input type="number" id="set-photo-time" value="3000" class="w-16 bg-slate-950 border border-white/10 text-center rounded">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Enable Chat image pre-compression</span>
+                <input type="checkbox" id="set-photo-compress" checked class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Simulate camera optical zoom level</span>
+                <select id="set-cam-zoom" class="bg-slate-950 border border-white/10 rounded text-[11px]">
+                  <option value="1x">1x Standard</option>
+                  <option value="2x">2x Telephoto</option>
+                  <option value="5x">5x Ultra Pro</option>
+                </select>
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Enable Lock screen notifications</span>
+                <input type="checkbox" id="set-notif-lock" checked class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Notifications sound chime toggle</span>
+                <input type="checkbox" id="set-sound-chime" checked class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Enable launcher screen glare filter</span>
+                <input type="checkbox" id="set-style-glare" class="w-4 h-4">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>System scale multiplier (%)</span>
+                <input type="number" id="set-system-scale" value="100" class="w-12 bg-slate-950 border border-white/10 text-center rounded">
+              </div>
+              <div class="p-3 flex justify-between items-center">
+                <span>Force reset simulator defaults</span>
+                <button id="set-reset-btn" class="px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white rounded font-bold active:scale-95 transition">Reset</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+
+        <!-- ================== APP: PHOTOS ================== -->
+        <div id="app-window-photos" class="app-window absolute inset-0 bg-slate-950 flex flex-col justify-between pb-8 pt-16 z-10 opacity-0 pointer-events-none transform scale-95 transition-all duration-300">
+
+          <!-- Photos Header -->
+          <div class="px-4 py-3 bg-slate-950 border-b border-white/5 flex justify-between items-center">
+            <span class="text-sm font-bold tracking-tight">Photos & Gallery</span>
+            <span class="text-[10px] font-semibold text-pink-400">iOS Library</span>
+          </div>
+
+          <!-- Media category filter tabs -->
+          <div class="px-3 py-2 flex space-x-1.5 overflow-x-auto no-scrollbar border-b border-white/5 select-none bg-slate-900/40">
+            <button class="photos-tab px-3 py-1 bg-pink-500 text-white text-[10px] font-bold rounded-full whitespace-nowrap active:scale-95 transition" data-cat="all">All Photos</button>
+            <button class="photos-tab px-3 py-1 bg-white/5 hover:bg-white/10 text-[10px] rounded-full whitespace-nowrap active:scale-95 transition" data-cat="nature">Nature</button>
+            <button class="photos-tab px-3 py-1 bg-white/5 hover:bg-white/10 text-[10px] rounded-full whitespace-nowrap active:scale-95 transition" data-cat="urban">Urban</button>
+            <button class="photos-tab px-3 py-1 bg-white/5 hover:bg-white/10 text-[10px] rounded-full whitespace-nowrap active:scale-95 transition" data-cat="videos">Videos</button>
+          </div>
+
+          <!-- Grid layout of Photos/Videos -->
+          <div class="flex-1 overflow-y-auto p-3 no-scrollbar">
+            <div id="photos-grid" class="grid grid-cols-3 gap-1.5">
+              <!-- Grid images loaded programmatically with send to chat buttons -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ================= MAIN LIGHTBOX MEDIA VIEWER (PORTAL) ================= -->
+      <div id="lightbox-portal" class="absolute inset-0 bg-black/95 z-50 flex flex-col justify-between py-12 px-4 opacity-0 pointer-events-none transition-all duration-300 select-none">
+        <!-- Close & Controls row -->
+        <div class="flex justify-between items-center px-2">
+          <button id="lightbox-close" class="p-2 bg-white/10 hover:bg-white/15 rounded-full text-white active:scale-90 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+          <span class="text-xs text-white/60" id="lightbox-title">Media Detail</span>
+          <button id="lightbox-share-chat" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full text-[11px] font-bold flex items-center space-x-1 active:scale-90 transition">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            <span>Send to AI Chat</span>
+          </button>
+        </div>
+
+        <!-- Middle Content box -->
+        <div class="flex-1 flex items-center justify-center relative overflow-hidden">
+          <img id="lightbox-image" src="" alt="View" class="max-w-full max-h-[500px] rounded-2xl shadow-2xl object-contain transform transition-transform duration-300">
+          <video id="lightbox-video" controls class="max-w-full max-h-[500px] rounded-2xl shadow-2xl hidden object-contain"></video>
+        </div>
+
+        <!-- Carousel / Control footer -->
+        <div class="flex justify-between items-center px-4">
+          <button id="lightbox-prev" class="p-2 bg-white/10 hover:bg-white/15 rounded-full text-white active:scale-90 transition">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+          </button>
+          <span class="text-xs text-white/50" id="lightbox-counter">1 of 1</span>
+          <button id="lightbox-next" class="p-2 bg-white/10 hover:bg-white/15 rounded-full text-white active:scale-90 transition">
+            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- ================= HARDWARE HOME INDICATOR BAR ================= -->
+      <!-- Clicking/Tapping bottom bar navigates to Lock or Home -->
+      <div id="hardware-home-bar-container" class="absolute bottom-[6px] left-0 right-0 h-[20px] flex items-center justify-center z-50 cursor-pointer">
+        <div id="hardware-home-bar" class="w-[140px] h-[5px] bg-white rounded-full hover:bg-neutral-300 transition-all duration-300"></div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- External Script -->
+  <script src="app.js"></script>
+</body>
+</html>

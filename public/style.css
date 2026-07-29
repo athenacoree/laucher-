@@ -1,0 +1,178 @@
+/* ==========================================================================
+   iOS Launcher custom animations, styles, themes and overrides
+   ========================================================================== */
+
+/* Custom scrollbar reset */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+/* Screen bezel glowing shadows */
+#iphone-bezel {
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75), 0 0 50px 5px rgba(59, 130, 246, 0.15);
+  background-color: #030712;
+}
+
+/* Home Screen & Lock Screen wallpapers */
+#lock-screen, #home-screen {
+  background-image: linear-gradient(135deg, #1e1b4b 0%, #311042 50%, #030712 100%);
+  background-size: cover;
+  background-position: center;
+}
+
+/* Styling for modern white, soft light blue and custom selected themes */
+body.theme-white #home-screen,
+body.theme-white #lock-screen {
+  background-image: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #cbd5e1 100%);
+}
+body.theme-white #iphone-bezel {
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75), 0 0 50px 5px rgba(255, 255, 255, 0.4);
+  border-color: #262626;
+}
+body.theme-white {
+  color: #0f172a;
+}
+body.theme-white .text-white\/80 {
+  color: #1e293b;
+}
+body.theme-white .text-white\/60 {
+  color: #475569;
+}
+body.theme-white .text-white\/70 {
+  color: #334155;
+}
+body.theme-white .text-white\/50 {
+  color: #64748b;
+}
+body.theme-white .text-white\/95 {
+  color: #0f172a;
+}
+body.theme-white #lock-time {
+  color: #0f172a;
+}
+
+/* Soft light blue theme configuration */
+body.theme-lightblue #home-screen,
+body.theme-lightblue #lock-screen {
+  background-image: linear-gradient(135deg, #f0f9ff 0%, #bae6fd 50%, #7dd3fc 100%);
+}
+body.theme-lightblue {
+  color: #0c4a6e;
+}
+body.theme-lightblue #lock-time {
+  color: #0369a1;
+}
+
+/* Midnight, space grey and other high contrast aesthetics */
+body.theme-midnight #home-screen,
+body.theme-midnight #lock-screen {
+  background-image: linear-gradient(135deg, #020617 0%, #0f172a 100%);
+}
+
+body.theme-grey #home-screen,
+body.theme-grey #lock-screen {
+  background-image: linear-gradient(135deg, #1c1917 0%, #44403c 100%);
+}
+
+body.theme-teal #home-screen,
+body.theme-teal #lock-screen {
+  background-image: linear-gradient(135deg, #042f2e 0%, #115e59 50%, #0d9488 100%);
+}
+
+/* Dynamic Island Expansion States */
+#dynamic-island.di-expanded-notif {
+  width: 340px;
+  height: 70px;
+  border-radius: 28px;
+}
+#dynamic-island.di-expanded-music {
+  width: 300px;
+  height: 60px;
+  border-radius: 24px;
+}
+#dynamic-island.di-expanded-ai {
+  width: 250px;
+  height: 50px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #000000 0%, #1e1b4b 100%);
+  box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+}
+
+/* Smooth spinning widget element */
+.animate-spin-slow {
+  animation: spin 8s linear infinite;
+}
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* App windows management - handles smooth iOS sliding from application icon zoom effect */
+.app-window {
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.app-window.app-active {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: scale(1) !important;
+}
+
+/* App Swiper card effects */
+.switcher-card {
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  perspective: 1000px;
+}
+.switcher-card:hover {
+  transform: translateY(-8px) scale(1.02);
+}
+
+/* Modern slider controls styling */
+input[type="range"]::-webkit-slider-thumb {
+  background: #ffffff;
+  border-radius: 50%;
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+}
+
+/* Leaflet dark theme tile adjustments */
+.leaflet-container {
+  background-color: #020617;
+  font-family: inherit;
+}
+.dark-map-tiles {
+  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}
+
+/* Subtle image/video overlay and lightboxes */
+.media-bubble-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.media-bubble-wrap img, .media-bubble-wrap video {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+}
+
+/* Glow animations */
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 5px rgba(52, 199, 89, 0.5); }
+  50% { box-shadow: 0 0 15px rgba(52, 199, 89, 0.8); }
+}
+.charging-glow {
+  animation: pulseGlow 2s infinite;
+}
