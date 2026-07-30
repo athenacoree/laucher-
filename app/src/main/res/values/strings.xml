@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Modern Cuban Siri Launcher</string>
+    <string name="notification_listener_label">Siri Notification Listener</string>
+</resources>
